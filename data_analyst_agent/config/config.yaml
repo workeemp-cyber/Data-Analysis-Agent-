@@ -1,0 +1,100 @@
+app:
+  name: "RiSE Data Analyst Agent"
+  version: "1.0.0"
+  description: "Autonomous AI Data Analyst Agent with Read-Only SQL, Sandboxed Python, ChromaDB Schema RAG, LangGraph, FastAPI, MCP, and Streamlit."
+  default_source_id: "demo_ecommerce"
+
+llm:
+  provider: "groq"
+  default_model: "openai/gpt-oss-20b"
+  temperature: 0.0
+  max_tokens: 2048
+  request_timeout_seconds: 45
+
+agent:
+  max_steps: 12
+  max_sql_retries: 3
+  tool_timeout_seconds: 15
+
+sql_security:
+  max_rows: 1000
+  query_timeout_seconds: 10
+  allow_multiple_statements: false
+  allowed_statements:
+    - "SELECT"
+    - "WITH"
+  blocked_keywords:
+    - "INSERT"
+    - "UPDATE"
+    - "DELETE"
+    - "DROP"
+    - "ALTER"
+    - "CREATE"
+    - "TRUNCATE"
+    - "REPLACE"
+    - "ATTACH"
+    - "DETACH"
+    - "PRAGMA"
+    - "GRANT"
+    - "REVOKE"
+    - "EXEC"
+    - "EXECUTE"
+    - "MERGE"
+    - "CALL"
+    - "VACUUM"
+    - "LOAD_EXTENSION"
+    - "INTO OUTFILE"
+    - "INTO DUMPFILE"
+
+python_sandbox:
+  timeout_seconds: 10
+  max_memory_mb: 256
+  max_output_chars: 12000
+  allowed_imports:
+    - "pandas"
+    - "numpy"
+    - "math"
+    - "statistics"
+    - "datetime"
+    - "json"
+    - "re"
+    - "collections"
+
+rag:
+  persist_directory: "data/chroma"
+  collection_prefix: "rise_analyst"
+  top_k_tables: 6
+  top_k_glossary: 5
+  top_k_examples: 4
+
+storage:
+  demo_db_path: "data/demo/demo_ecommerce.db"
+  uploads_dir: "data/uploads"
+  staged_dbs_dir: "data/uploads/staged_dbs"
+  checkpoint_db_path: "data/checkpoints.db"
+  history_db_path: "data/history.db"
+  registry_path: "data/datasources.json"
+
+sample_questions:
+  - "What is our total revenue?"
+  - "Which 5 products generated the most revenue?"
+  - "What is our average order value?"
+  - "Which month had the highest revenue?"
+  - "How many customers placed orders this month?"
+  - "Which customers have not ordered in the last 90 days?"
+  - "Which product category has the highest sales?"
+  - "Show monthly revenue for the last 12 months."
+  - "Compare sales across categories."
+  - "Identify potential revenue anomalies."
+  - "What is the distribution of orders by status?"
+  - "Which payment methods are most popular by total payment amount?"
+  - "Who are our top 10 customers by lifetime spend?"
+  - "Show the revenue breakdown by customer segment."
+  - "What percentage of orders were cancelled?"
+  - "Which city generates the most revenue?"
+  - "Compare average order value across customer segments."
+  - "Show daily order volume and revenue trend for the last 30 days."
+  - "Which products have the highest average quantity per order?"
+  - "How many repeat customers do we have vs one-time buyers?"
+  - "What is the relationship between product price and total units sold?"
+  - "Forecast the next 3 months of revenue based on the historical monthly trend."

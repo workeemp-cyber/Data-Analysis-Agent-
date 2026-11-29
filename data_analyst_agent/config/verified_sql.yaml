@@ -1,0 +1,116 @@
+examples:
+  - id: "ex_total_revenue"
+    question: "What is our total revenue?"
+    sql: |
+      SELECT ROUND(SUM(total_amount), 2) AS total_revenue,
+             COUNT(DISTINCT order_id) AS eligible_orders
+      FROM orders
+      WHERE LOWER(status) NOT IN ('cancelled', 'refunded');
+    tables: ["orders"]
+    notes: "Excludes cancelled and refunded orders per Revenue glossary rule."
+
+  - id: "ex_top_products"
+    question: "Which 5 products generated the most revenue?"
+    sql: |
+      SELECT p.product_name,
+             p.category,
+             ROUND(SUM(oi.line_total), 2) AS product_revenue,
+             SUM(oi.quantity) AS units_sold
+      FROM order_items oi
+      JOIN products p ON oi.product_id = p.product_id
+      JOIN orders o ON oi.order_id = o.order_id
+      WHERE LOWER(o.status) NOT IN ('cancelled', 'refunded')
+      GROUP BY p.product_id, p.product_name, p.category
+      ORDER BY product_revenue DESC
+      LIMIT 5;
+    tables: ["order_items", "products", "orders"]
+    notes: "Joins order_items, products, and orders while excluding cancelled/refunded orders."
+
+  - id: "ex_aov"
+    question: "What is our average order value?"
+    sql: |
+      SELECT ROUND(SUM(total_amount) * 1.0 / COUNT(DISTINCT order_id), 2) AS average_order_value,
+             COUNT(DISTINCT order_id) AS eligible_orders
+      FROM orders
+      WHERE LOWER(status) NOT IN ('cancelled', 'refunded');
+    tables: ["orders"]
+    notes: "Average Order Value definition from glossary."
+
+  - id: "ex_monthly_revenue"
+    question: "Show monthly revenue for the last 12 months."
+    sql: |
+      SELECT strftime('%Y-%m', order_date) AS month,
+             ROUND(SUM(total_amount), 2) AS monthly_revenue,
+             COUNT(DISTINCT order_id) AS order_count
+      FROM orders
+      WHERE LOWER(status) NOT IN ('cancelled', 'refunded')
+        AND order_date >= date((SELECT MAX(order_date) FROM orders), '-12 months')
+      GROUP BY strftime('%Y-%m', order_date)
+      ORDER BY month ASC;
+    tables: ["orders"]
+    notes: "Uses relative MAX(order_date) for SQLite monthly trend."
+
+  - id: "ex_category_sales"
+    question: "Compare sales across categories."
+    sql: |
+      SELECT p.category,
+             ROUND(SUM(oi.line_total), 2) AS category_revenue,
+             SUM(oi.quantity) AS total_units
+      FROM order_items oi
+      JOIN products p ON oi.product_id = p.product_id
+      JOIN orders o ON oi.order_id = o.order_id
+      WHERE LOWER(o.status) NOT IN ('cancelled', 'refunded')
+      GROUP BY p.category
+      ORDER BY category_revenue DESC;
+    tables: ["order_items", "products", "orders"]
+    notes: "Category revenue breakdown."
+
+  - id: "ex_inactive_customers_90d"
+    question: "Which customers have not ordered in the last 90 days?"
+    sql: |
+      SELECT c.customer_id,
+             c.full_name,
+             c.email,
+             c.segment,
+             MAX(o.order_date) AS last_order_date
+      FROM customers c
+      LEFT JOIN orders o ON c.customer_id = o.customer_id
+        AND LOWER(o.status) NOT IN ('cancelled', 'refunded')
+      GROUP BY c.customer_id, c.full_name, c.email, c.segment
+      HAVING last_order_date IS NULL
+          OR last_order_date < date((SELECT MAX(order_date) FROM orders), '-90 days')
+      ORDER BY last_order_date ASC
+      LIMIT 100;
+    tables: ["customers", "orders"]
+    notes: "Uses dataset reference MAX(order_date) minus 90 days."
+
+  - id: "ex_payment_methods"
+    question: "Which payment methods are most popular by total payment amount?"
+    sql: |
+      SELECT payment_method,
+             COUNT(*) AS transaction_count,
+             ROUND(SUM(amount), 2) AS total_amount
+      FROM payments
+      WHERE LOWER(payment_status) IN ('completed', 'paid')
+      GROUP BY payment_method
+      ORDER BY total_amount DESC;
+    tables: ["payments"]
+    notes: "Payment breakdown across completed payments."
+
+  - id: "ex_top_customers"
+    question: "Who are our top 10 customers by lifetime spend?"
+    sql: |
+      SELECT c.customer_id,
+             c.full_name,
+             c.segment,
+             c.city,
+             COUNT(DISTINCT o.order_id) AS total_orders,
+             ROUND(SUM(o.total_amount), 2) AS lifetime_spend
+      FROM customers c
+      JOIN orders o ON c.customer_id = o.customer_id
+      WHERE LOWER(o.status) NOT IN ('cancelled', 'refunded')
+      GROUP BY c.customer_id, c.full_name, c.segment, c.city
+      ORDER BY lifetime_spend DESC
+      LIMIT 10;
+    tables: ["customers", "orders"]
+    notes: "Customer lifetime value ranking."
